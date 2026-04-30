@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Color Jigsaw Puzzle</title>
+  <style>
+    :root {
+      /* Dynamic viewport variables for perfect scaling */
+      --vw: 1vw;
+      --vh: 1vh;
+      --vmin: 1vmin;
+      --vmax: 1vmax;
+      
+      --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      --glass-bg: rgba(255, 255, 255, 0.1);
+      --glass-border: rgba(255, 255, 255, 0.2);
+      --text-main: #ffffff;
+      --text-muted: #b0c4de;
+      --accent: #00d2ff;
+      --accent-secondary: #3a7bd5;
+      
+      --font-xs: calc(1.2 * var(--vmin));
+      --font-sm: calc(1.8 * var(--vmin));
+      --font-md: calc(2.5 * var(--vmin));
+      --font-lg: calc(4 * var(--vmin));
+      --font-xl: calc(6 * var(--vmin));
+      
+      --spacing-sm: calc(1 * var(--vmin));
+      --spacing-md: calc(2 * var(--vmin));
+      --spacing-lg: calc(4 * var(--vmin));
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-gradient);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+    }
+
+    .container {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Screen Management */
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      z-index: 10;
+    }
+
+    /* Glassmorphism utilities */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: calc(2 * var(--vmin));
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    /* Typography */
+    h1 { font-size: var(--font-xl); font-weight: 800; letter-spacing: 2px; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    h2 { font-size: var(--font-lg); font-weight: 600; }
+    h3 { font-size: var(--font-md); font-weight: 500; color: var(--accent); }
+    p { font-size: var(--font-md); color: var(--text-muted); }
+
+    /* Button Styles */
+    button {
+      outline: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--spacing-sm);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      color: white;
+      font-size: var(--font-sm);
+      font-weight: 600;
+      padding: calc(1.5 * var(--vmin)) calc(3 * var(--vmin));
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3);
+    }
+
+    .btn-primary:hover, .btn-primary:active {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 20px rgba(0, 210, 255, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      font-size: var(--font-sm);
+      font-weight: 600;
+      padding: calc(1.5 * var(--vmin)) calc(3 * var(--vmin));
+      border-radius: 10px;
+    }
+
+    .btn-secondary:hover, .btn-secondary:active {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .icon-btn {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--accent);
+      width: calc(6 * var(--vmin));
+      height: calc(6 * var(--vmin));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.1);
+      color: #fff;
+    }
+
+    .icon-btn svg, .btn-primary svg, .btn-secondary svg {
+      width: calc(2.5 * var(--vmin));
+      height: calc(2.5 * var(--vmin));
+      stroke-width: 2.5;
+    }
+
+    /* Main Menu Screen */
+    .main-menu {
+      justify-content: center;
+      align-items: center;
+      padding: var(--spacing-lg);
+      text-align: center;
+    }
+
+    .menu-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--spacing-lg);
+      width: 100%;
+      max-width: calc(80 * var(--vw));
+      padding: calc(5 * var(--vmin));
+    }
+
+    .difficulty-selector {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+      width: 100%;
+      max-width: calc(40 * var(--vmin));
+    }
+
+    .diff-btn {
+      width: 100%;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: calc(2 * var(--vmin));
+      border-radius: calc(1.5 * var(--vmin));
+      font-size: var(--font-md);
+      font-weight: bold;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .diff-btn::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: calc(1 * var(--vmin));
+    }
+
+    .diff-btn.easy::before { background: #00b09b; }
+    .diff-btn.medium::before { background: #f2994a; }
+    .diff-btn.hard::before { background: #eb3349; }
+
+    .diff-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateX(calc(1 * var(--vmin)));
+    }
+
+    /* Game Area Layout */
+    .game-area {
+      padding: calc(1 * var(--vh)) calc(2 * var(--vw));
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: calc(1 * var(--vh));
+      height: 100vh;
+    }
+
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding-top: calc(1 * var(--vh));
+      padding-left: calc(2 * var(--vw));
+      padding-right: calc(2 * var(--vw));
+    }
+
+    .game-stats {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: calc(1.5 * var(--vh)) calc(2 * var(--vw));
+      margin: 0 calc(2 * var(--vw));
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: var(--font-xs);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: calc(0.5 * var(--vh));
+    }
+
+    .stat-value {
+      font-size: var(--font-md);
+      font-weight: bold;
+      color: var(--accent);
+    }
+
+    .boards-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(1.5 * var(--vh));
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .board-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(0.5 * var(--vh));
+    }
+
+    .board-title {
+      font-size: var(--font-sm);
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Grid Calculations for Perfect Fit */
+    .board {
+      display: grid;
+      gap: calc(0.5 * var(--vmin));
+      padding: calc(1 * var(--vmin));
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: calc(1.5 * var(--vmin));
+      border: 1px solid var(--glass-border);
+      aspect-ratio: 1; /* Ensures squares */
+    }
+
+    /* Responsive adjustments for boards based on orientation */
+    @media (orientation: portrait) {
+      .boards-container {
+        flex-direction: column;
+        gap: calc(1.5 * var(--vh));
+      }
+      .target-board, .play-board {
+        width: calc(min(85 * var(--vw), 32 * var(--vh)));
+        height: calc(min(85 * var(--vw), 32 * var(--vh)));
+      }
+    }
+
+    @media (orientation: landscape) {
+      .boards-container {
+        flex-direction: row;
+        gap: calc(4 * var(--vw));
+      }
+      .target-board, .play-board {
+        width: calc(min(42 * var(--vw), 65 * var(--vh)));
+        height: calc(min(42 * var(--vw), 65 * var(--vh)));
+      }
+    }
+
+    .tile {
+      width: 100%;
+      height: 100%;
+      border-radius: calc(0.8 * var(--vmin));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: var(--font-md);
+      font-weight: bold;
+      color: rgba(255,255,255,0.9);
+      box-shadow: inset 0 0 10px rgba(255,255,255,0.2), 0 4px 6px rgba(0,0,0,0.3);
+      transition: transform 0.15s ease, filter 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .play-board .tile {
+      cursor: pointer;
+    }
+
+    .play-board .tile:active {
+      transform: scale(0.95);
+    }
+
+    .tile::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 50%);
+      pointer-events: none;
+    }
+
+    .tile.empty {
+      background: rgba(0, 0, 0, 0.3) !important;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+      border: 1px dashed rgba(255,255,255,0.1);
+      color: transparent;
+      pointer-events: none;
+    }
+
+    .game-controls {
+      display: flex;
+      justify-content: center;
+      gap: calc(3 * var(--vw));
+      padding-bottom: calc(2 * var(--vh));
+    }
+
+    /* Win Modal Styling */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: opacity 0.4s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: calc(80 * var(--vw));
+      padding: calc(6 * var(--vh)) calc(4 * var(--vw));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform: scale(0.85) translateY(20px);
+      transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.active .modal-dialog {
+      transform: scale(1) translateY(0);
+    }
+
+    .end-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: calc(2 * var(--vh)) calc(4 * var(--vw));
+      margin: calc(4 * var(--vh)) 0;
+      width: 100%;
+      max-width: calc(60 * var(--vmin));
+    }
+
+    .end-stat {
+      background: rgba(0,0,0,0.2);
+      padding: calc(2 * var(--vh));
+      border-radius: calc(1.5 * var(--vmin));
+      text-align: center;
+      border: 1px solid var(--glass-border);
+    }
+
+    /* History Screens */
+    .history-menu {
+      padding: calc(4 * var(--vh)) calc(5 * var(--vw));
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .screen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: calc(80 * var(--vmin));
+      margin-bottom: calc(4 * var(--vh));
+    }
+
+    .list-container {
+      width: 100%;
+      max-width: calc(80 * var(--vmin));
+      flex: 1;
+      overflow-y: auto;
+      padding-right: calc(1 * var(--vw));
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.5 * var(--vh));
+    }
+
+    /* Custom scrollbar for list */
+    .list-container::-webkit-scrollbar { width: calc(0.8 * var(--vw)); }
+    .list-container::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+    .list-container::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+
+    .history-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(2 * var(--vh)) calc(3 * var(--vw));
+      background: rgba(255,255,255,0.05);
+      border-left: calc(0.5 * var(--vw)) solid var(--accent);
+      transition: background 0.2s;
+    }
+    
+    .history-card:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .history-main-info {
+      display: flex;
+      flex-direction: column;
+      gap: calc(0.5 * var(--vh));
+    }
+
+    .history-title { font-size: var(--font-md); font-weight: bold; }
+    .history-sub { font-size: var(--font-sm); color: var(--text-muted); }
+
+    .history-metrics {
+      display: flex;
+      gap: calc(2 * var(--vw));
+      align-items: center;
+    }
+
+    .metric-badge {
+      display: flex;
+      align-items: center;
+      gap: calc(1 * var(--vw));
+      background: rgba(0, 210, 255, 0.15);
+      color: var(--accent);
+      padding: calc(1 * var(--vh)) calc(2 * var(--vw));
+      border-radius: calc(2 * var(--vmin));
+      font-size: var(--font-sm);
+      font-weight: 600;
+      border: 1px solid rgba(0, 210, 255, 0.3);
+    }
+
+    .metric-badge svg {
+      width: 1.2em;
+      height: 1.2em;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: calc(10 * var(--vh)) 0;
+      color: var(--text-muted);
+      font-size: var(--font-md);
+      font-style: italic;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Screen 1: Main Menu -->
+    <div class="screen main-menu active" id="screen-menu">
+      <div class="glass-panel menu-content">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: calc(1*var(--vh));">
+          
+          <h1>Color Jigsaw Puzzle</h1>
+          <p>Match the target pattern</p>
+        </div>
+
+        <div class="difficulty-selector">
+          <h3>Select Grid Size</h3>
+          <button class="diff-btn easy" onclick="initGame('easy')">3 × 3 (Easy)</button>
+          <button class="diff-btn medium" onclick="initGame('medium')">4 × 4 (Medium)</button>
+          <button class="diff-btn hard" onclick="initGame('hard')">5 × 5 (Hard)</button>
+        </div>
+
+        <button class="btn-secondary" style="margin-top: calc(2*var(--vh));" onclick="switchScreen('screen-history')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8v4l3 3"></path>
+            <circle cx="12" cy="12" r="10"></circle>
+          </svg>
+          Solved Puzzles
+        </button>
+      </div>
+    </div>
+
+    <!-- Screen 2: Game Area -->
+    <div class="screen game-area" id="screen-game">
+      <div class="game-header">
+        <h2>Puzzle <span id="ui-puzzle-num">1</span></h2>
+        <button class="icon-btn" onclick="switchScreen('screen-menu')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="glass-panel game-stats">
+        <div class="stat-box">
+          <span class="stat-label">Mode</span>
+          <span class="stat-value" id="ui-difficulty">Easy</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Time</span>
+          <span class="stat-value" id="ui-timer">00:00</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Moves</span>
+          <span class="stat-value" id="ui-moves">0</span>
+        </div>
+      </div>
+
+      <div class="boards-container">
+        <div class="board-wrapper">
+          <span class="board-title">Target</span>
+          <div class="board target-board" id="board-target"></div>
+        </div>
+        <div class="board-wrapper">
+          <span class="board-title">Play Area</span>
+          <div class="board play-board" id="board-play"></div>
+        </div>
+      </div>
+
+      <div class="game-controls">
+        <button class="btn-secondary" onclick="restartLevel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          Restart Puzzle
+        </button>
+      </div>
+    </div>
+
+    <!-- Screen 3: History -->
+    <div class="screen history-menu" id="screen-history">
+      <div class="screen-header">
+        <h2>History</h2>
+        <button class="icon-btn" onclick="switchScreen('screen-menu')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="glass-panel list-container" id="history-container">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- Win Modal Overlay -->
+    <div class="modal-overlay" id="modal-end">
+      <div class="glass-panel modal-dialog">
+        <svg width="calc(12*var(--vmin))" height="calc(12*var(--vmin))" viewBox="0 0 24 24" fill="none" stroke="#00d2ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: calc(2*var(--vh));">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <h2>Puzzle Solved!</h2>
+        
+        <div class="end-stats-grid">
+          <div class="end-stat">
+            <div class="stat-label">Difficulty</div>
+            <div class="stat-value" id="end-diff">Easy</div>
+          </div>
+          <div class="end-stat">
+            <div class="stat-label">Time Taken</div>
+            <div class="stat-value" id="end-time">00:00</div>
+          </div>
+          <div class="end-stat" style="grid-column: span 2;">
+            <div class="stat-label">Total Moves</div>
+            <div class="stat-value" id="end-moves" style="font-size: var(--font-lg);">0</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: calc(3*var(--vw)); width: 100%; justify-content: center;">
+          <button class="btn-secondary" onclick="closeModalAndGoMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            Menu
+          </button>
+          <button class="btn-primary" onclick="startNextPuzzle()">
+            Next Puzzle
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // System Variables
+    const palettes = [
+      ['#FF512F', '#F09819'], ['#1A2980', '#26D0CE'], ['#3494E6', '#EC6EAD'],
+      ['#00C9FF', '#92FE9D'], ['#F7971E', '#FFD200'], ['#8E2DE2', '#4A00E0'],
+      ['#00b09b', '#96c93d'], ['#ED213A', '#93291E'], ['#cac531', '#f3f9a7'],
+      ['#800080', '#ffc0cb'], ['#ff4b1f', '#ff9068'], ['#16A085', '#F4D03F'],
+      ['#D31027', '#EA384D'], ['#603813', '#b29f94'], ['#1D976C', '#93F9B9'],
+      ['#EB3349', '#F45C43'], ['#DD5E89', '#F7BB97'], ['#4CB8C4', '#3CD3AD'],
+      ['#1FA2FF', '#12D8FA', '#A6FFCB'], ['#FF0099', '#493240']
+    ];
+
+    const config = {
+      easy: { size: 3, name: 'Easy' },
+      medium: { size: 4, name: 'Medium' },
+      hard: { size: 5, name: 'Hard' }
+    };
+
+    let state = {
+      mode: 'easy',
+      size: 3,
+      level: 1,
+      moves: 0,
+      time: 0,
+      interval: null,
+      targetLayout: [],
+      currentLayout: [],
+      colors: [],
+      emptyPos: 0,
+      isGameActive: false
+    };
+
+    // Responsive Variable Updater
+    function updateViewportVariables() {
+      const vh = window.innerHeight * 0.01;
+      const vw = window.innerWidth * 0.01;
+      const vmin = Math.min(vh, vw);
+      const vmax = Math.max(vh, vw);
+      document.documentElement.style.setProperty('--vh', `${vh}px`);
+      document.documentElement.style.setProperty('--vw', `${vw}px`);
+      document.documentElement.style.setProperty('--vmin', `${vmin}px`);
+      document.documentElement.style.setProperty('--vmax', `${vmax}px`);
+    }
+
+    window.addEventListener('resize', updateViewportVariables);
+    updateViewportVariables();
+
+    // Screen Management
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (id === 'screen-history') populateHistory();
+      if (id === 'screen-menu') {
+        clearInterval(state.interval);
+        state.isGameActive = false;
+      }
+    }
+
+    // Modal Management
+    function showWinModal() {
+      document.getElementById('modal-end').classList.add('active');
+    }
+
+    function hideWinModal() {
+      document.getElementById('modal-end').classList.remove('active');
+    }
+
+    function closeModalAndGoMenu() {
+      hideWinModal();
+      switchScreen('screen-menu');
+    }
+
+    // Game Initialization
+    function initGame(difficulty) {
+      state.mode = difficulty;
+      state.size = config[difficulty].size;
+      state.level = 1;
+      buildLevel();
+      switchScreen('screen-game');
+    }
+
+    function startNextPuzzle() {
+      hideWinModal();
+      state.level++;
+      buildLevel();
+    }
+
+    function restartLevel() {
+      clearInterval(state.interval);
+      buildLevel(true);
+    }
+
+    // Level Generation Engine
+    function buildLevel(keepSamePuzzle = false) {
+      state.moves = 0;
+      state.time = 0;
+      state.isGameActive = true;
+      updateUI();
+      clearInterval(state.interval);
+
+      const totalTiles = state.size * state.size;
+
+      if (!keepSamePuzzle) {
+        // Select random color palettes for tiles
+        state.colors = [];
+        let availablePalettes = [...palettes];
+        for (let i = 0; i < totalTiles - 1; i++) {
+          const randIdx = Math.floor(Math.random() * availablePalettes.length);
+          state.colors.push(availablePalettes.splice(randIdx, 1)[0]);
+          if(availablePalettes.length === 0) availablePalettes = [...palettes]; // refuel
+        }
+
+        // Ordered target board (0 to total-2, ending with -1 for empty)
+        state.targetLayout = Array.from({ length: totalTiles - 1 }, (_, i) => i);
+        state.targetLayout.push(-1); 
+      }
+
+      // Generate solvable scrambled state by reversing random valid moves
+      state.currentLayout = [...state.targetLayout];
+      state.emptyPos = totalTiles - 1;
+      
+      const shuffleMoves = Math.max(60, state.size * state.size * 5);
+      let previousPos = -1;
+      
+      for (let i = 0; i < shuffleMoves; i++) {
+        const moves = getAvailableMoves(state.emptyPos);
+        // Prevent immediate reverse move for better shuffling
+        const filteredMoves = moves.filter(m => m !== previousPos);
+        const nextMove = filteredMoves.length > 0 
+          ? filteredMoves[Math.floor(Math.random() * filteredMoves.length)]
+          : moves[Math.floor(Math.random() * moves.length)];
+          
+        swapTilesArray(state.currentLayout, state.emptyPos, nextMove);
+        previousPos = state.emptyPos;
+        state.emptyPos = nextMove;
+      }
+
+      renderBoards();
+      
+      // Timer setup
+      state.interval = setInterval(() => {
+        state.time++;
+        document.getElementById('ui-timer').textContent = formatTime(state.time);
+      }, 1000);
+    }
+
+    // Mechanics
+    function getAvailableMoves(emptyIndex) {
+      const moves = [];
+      const row = Math.floor(emptyIndex / state.size);
+      const col = emptyIndex % state.size;
+
+      if (row > 0) moves.push(emptyIndex - state.size); // Up
+      if (row < state.size - 1) moves.push(emptyIndex + state.size); // Down
+      if (col > 0) moves.push(emptyIndex - 1); // Left
+      if (col < state.size - 1) moves.push(emptyIndex + 1); // Right
+
+      return moves;
+    }
+
+    function swapTilesArray(arr, idx1, idx2) {
+      const temp = arr[idx1];
+      arr[idx1] = arr[idx2];
+      arr[idx2] = temp;
+    }
+
+    function handleTileClick(index) {
+      if (!state.isGameActive) return;
+
+      const validMoves = getAvailableMoves(state.emptyPos);
+      if (validMoves.includes(index)) {
+        swapTilesArray(state.currentLayout, state.emptyPos, index);
+        state.emptyPos = index;
+        state.moves++;
+        updateUI();
+        renderBoards(); // Re-render to reflect state
+
+        // Auto-check for win condition
+        checkWinCondition();
+      }
+    }
+
+    function checkWinCondition() {
+      const isComplete = state.currentLayout.every((val, idx) => val === state.targetLayout[idx]);
+      if (isComplete) {
+        state.isGameActive = false; // Prevent further moves
+        setTimeout(finalizeGame, 150); // Small delay to let final animation render
+      }
+    }
+
+    function finalizeGame() {
+      clearInterval(state.interval);
+      saveToHistory();
+      
+      document.getElementById('end-diff').textContent = config[state.mode].name;
+      document.getElementById('end-time').textContent = formatTime(state.time);
+      document.getElementById('end-moves').textContent = state.moves;
+      
+      showWinModal();
+    }
+
+    // Rendering Engine
+    function renderBoards() {
+      const targetDOM = document.getElementById('board-target');
+      const playDOM = document.getElementById('board-play');
+      
+      targetDOM.innerHTML = '';
+      playDOM.innerHTML = '';
+      
+      targetDOM.style.gridTemplateColumns = `repeat(${state.size}, 1fr)`;
+      playDOM.style.gridTemplateColumns = `repeat(${state.size}, 1fr)`;
+
+      state.targetLayout.forEach(val => targetDOM.appendChild(createTileNode(val, false)));
+      state.currentLayout.forEach((val, idx) => playDOM.appendChild(createTileNode(val, true, idx)));
+    }
+
+    function createTileNode(value, isPlayable, index = -1) {
+      const div = document.createElement('div');
+      div.className = 'tile glass-panel';
+      
+      if (value === -1) {
+        div.classList.add('empty');
+      } else {
+        const p = state.colors[value];
+        const gradient = p.length === 2 
+          ? `linear-gradient(135deg, ${p[0]}, ${p[1]})` 
+          : `linear-gradient(135deg, ${p[0]}, ${p[1]}, ${p[2]})`;
+        div.style.background = gradient;
+        div.textContent = value + 1;
+      }
+
+      if (isPlayable) {
+        div.onclick = () => handleTileClick(index);
+      }
+
+      return div;
+    }
+
+    function updateUI() {
+      document.getElementById('ui-puzzle-num').textContent = state.level;
+      document.getElementById('ui-difficulty').textContent = config[state.mode].name;
+      document.getElementById('ui-moves').textContent = state.moves;
+      document.getElementById('ui-timer').textContent = formatTime(state.time);
+    }
+
+    // Utilities & Storage
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function saveToHistory() {
+      const log = JSON.parse(localStorage.getItem('cs_history') || '[]');
+      log.unshift({
+        id: Date.now(),
+        level: state.level,
+        mode: config[state.mode].name,
+        time: state.time,
+        moves: state.moves,
+        date: new Date().toLocaleDateString()
+      });
+      // Keep only last 50
+      if(log.length > 50) log.pop();
+      localStorage.setItem('cs_history', JSON.stringify(log));
+    }
+
+    function populateHistory() {
+      const container = document.getElementById('history-container');
+      const log = JSON.parse(localStorage.getItem('cs_history') || '[]');
+      
+      container.innerHTML = '';
+      
+      if (log.length === 0) {
+        container.innerHTML = '<div class="empty-state">No puzzles solved yet.<br></div>';
+        return;
+      }
+
+      const clockIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`;
+      const refreshIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>`;
+
+      log.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'glass-panel history-card';
+        card.innerHTML = `
+          <div class="history-main-info">
+            <span class="history-title">Puzzle #${item.level}</span>
+            <span class="history-sub">${item.mode} Mode • ${item.date}</span>
+          </div>
+          <div class="history-metrics">
+            <span class="metric-badge">${clockIcon} ${formatTime(item.time)}</span>
+            <span class="metric-badge">${refreshIcon} ${item.moves}</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
